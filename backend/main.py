@@ -1,3 +1,5 @@
+import json
+
 from fastapi import FastAPI, Form
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -17,4 +19,47 @@ def read_root():
 
 @app.post("/pipelines/parse")
 def parse_pipeline(pipeline: str = Form(...)):
-    return {"status": "parsed"}
+    data = json.loads(pipeline)
+
+    nodes = data.get("nodes", [])
+    edges = data.get("edges", [])
+
+    num_nodes = len(nodes)
+    num_edges = len(edges)
+
+    graph = {}
+    indegree = {}
+
+    for node in nodes:
+        node_id = node["id"]
+        graph[node_id] = []
+        indegree[node_id] = 0
+
+    for edge in edges:
+        source = edge["source"]
+        target = edge["target"]
+
+        graph[source].append(target)
+        indegree[target] += 1
+
+    queue = [n for n in indegree if indegree[n] == 0]
+
+    visited = 0
+
+    while queue:
+        current = queue.pop(0)
+        visited += 1
+
+        for neighbor in graph[current]:
+            indegree[neighbor] -= 1
+
+            if indegree[neighbor] == 0:
+                queue.append(neighbor)
+
+    is_dag = visited == num_nodes
+
+    return {
+        "num_nodes": num_nodes,
+        "num_edges": num_edges,
+        "is_dag": is_dag
+    }

@@ -1,7 +1,5 @@
-// textNode.js
-
 import { useState } from 'react';
-import { Handle, Position } from 'reactflow';
+import { BaseNode } from './BaseNode';
 
 export const TextNode = ({ id, data }) => {
   const [currText, setCurrText] = useState(data?.text || '{{input}}');
@@ -10,26 +8,39 @@ export const TextNode = ({ id, data }) => {
     setCurrText(e.target.value);
   };
 
+  const variables =
+    currText.match(/{{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*}}/g)?.map(
+      (v) => v.replace(/[{}]/g, '').trim()
+    ) || [];
+
+  const uniqueVariables = [...new Set(variables)];
+
   return (
-    <div style={{width: 200, height: 80, border: '1px solid black'}}>
-      <div>
-        <span>Text</span>
-      </div>
+    <BaseNode
+      title="Text"
+      inputs={uniqueVariables.map((v) => ({
+        id: `${id}-${v}`,
+      }))}
+      outputs={[
+        {
+          id: `${id}-output`,
+        },
+      ]}
+    >
       <div>
         <label>
           Text:
-          <input 
-            type="text" 
-            value={currText} 
-            onChange={handleTextChange} 
+          <textarea
+            value={currText}
+            onChange={handleTextChange}
+            rows={Math.max(2, currText.split('\n').length)}
+            style={{
+              width: '100%',
+              resize: 'none',
+            }}
           />
         </label>
       </div>
-      <Handle
-        type="source"
-        position={Position.Right}
-        id={`${id}-output`}
-      />
-    </div>
+    </BaseNode>
   );
-}
+};
